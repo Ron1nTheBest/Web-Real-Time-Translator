@@ -192,7 +192,7 @@
   // ═══════════════════════════════════════════════════════
   var translateTaskId = 0;
 
-  function translatePage(targetLang) {
+  function translatePage(sourceLang, targetLang) {
     var taskId = ++translateTaskId;
     var nodes = collectTextNodes();
     // 按文本去重 — 相同原文只调一次 API
@@ -206,13 +206,14 @@
     var entries = Array.from(textToNodes.entries());
     var active = 0;
     var index = 0;
+    var autoSrc = !sourceLang || sourceLang === 'auto';
 
     function next() {
       if (active >= CONCURRENCY || index >= entries.length) return;
 
       var entry = entries[index++];
       var text = entry[0], nodeList = entry[1];
-      var src = detectLang(text);
+      var src = autoSrc ? detectLang(text) : sourceLang;
       var tgt = targetLang || defaultTarget(src);
       active++;
 
@@ -239,12 +240,12 @@
   var observer = null;
   var debounceTimer = null;
 
-  function startObserving(targetLang) {
+  function startObserving(srcLang, tgtLang) {
     if (observer) return;
     observer = new MutationObserver(function () {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(function () {
-        translatePage(targetLang);
+        translatePage(srcLang, tgtLang);
       }, DEBOUNCE_MS);
     });
     observer.observe(document.documentElement, {
@@ -263,7 +264,8 @@
   // UI: 悬浮按钮 + 语言选择
   // ═══════════════════════════════════════════════════════
   var STORE_KEY = '__ai_tr_on';
-  var LANG_KEY = '__ai_tr_lang';
+  var LANG_KEY = '__ai_tr_tgt';
+  var SRC_KEY  = '__ai_tr_src';
 
   function createUI() {
     // — 容器 —
@@ -275,17 +277,34 @@
     box.innerHTML =
       '<div id="__ai_tr_popup" style="display:none;flex-direction:column;gap:6px;' +
       'background:#1e1e2e;color:#cdd6f4;border-radius:10px;padding:10px 12px;' +
-      'box-shadow:0 4px 24px rgba(0,0,0,.45);font:13px -apple-system,BlinkMacSystemFont,sans-serif;min-width:150px;">' +
-      '<span style="font-size:10px;color:#6c7086;letter-spacing:.5px;">翻译为</span>' +
-      '<div style="display:flex;gap:4px;">' +
-      '<button id="__ai_tr_zh" style="padding:5px 12px;border-radius:14px;border:1px solid #45475a;' +
-      'background:transparent;color:#cdd6f4;font-size:12px;cursor:pointer;min-height:32px;min-width:40px;' +
+      'box-shadow:0 4px 24px rgba(0,0,0,.45);font:13px -apple-system,BlinkMacSystemFont,sans-serif;min-width:180px;">' +
+      // — 源语言行 —
+      '<span style="font-size:10px;color:#6c7086;letter-spacing:.5px;">源语言</span>' +
+      '<div style="display:flex;gap:4px;margin-bottom:2px;">' +
+      '<button id="__ai_tr_src_auto" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
+      'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">自动</button>' +
+      '<button id="__ai_tr_src_zh" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
       'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">中文</button>' +
-      '<button id="__ai_tr_en" style="padding:5px 12px;border-radius:14px;border:1px solid #45475a;' +
-      'background:transparent;color:#cdd6f4;font-size:12px;cursor:pointer;min-height:32px;min-width:40px;' +
+      '<button id="__ai_tr_src_en" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
       'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">EN</button>' +
-      '<button id="__ai_tr_ru" style="padding:5px 12px;border-radius:14px;border:1px solid #45475a;' +
-      'background:transparent;color:#cdd6f4;font-size:12px;cursor:pointer;min-height:32px;min-width:40px;' +
+      '<button id="__ai_tr_src_ru" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
+      'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">РУ</button>' +
+      '</div>' +
+      // — 目标语言行 —
+      '<span style="font-size:10px;color:#6c7086;letter-spacing:.5px;">→ 目标语言</span>' +
+      '<div style="display:flex;gap:4px;">' +
+      '<button id="__ai_tr_tgt_zh" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
+      'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">中文</button>' +
+      '<button id="__ai_tr_tgt_en" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
+      'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">EN</button>' +
+      '<button id="__ai_tr_tgt_ru" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
       'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">РУ</button>' +
       '</div></div>' +
       '<button id="__ai_tr_btn" style="width:48px;height:48px;border-radius:50%;border:none;' +
@@ -301,32 +320,56 @@
 
     // — 元素引用 —
     var btn = document.getElementById('__ai_tr_btn');
-    var icon = document.getElementById('__ai_tr_icon');
     var popup = document.getElementById('__ai_tr_popup');
-    var langZh = document.getElementById('__ai_tr_zh');
-    var langEn = document.getElementById('__ai_tr_en');
-    var langRu = document.getElementById('__ai_tr_ru');
-    var langBtns = [langZh, langEn, langRu];
+    var srcAuto = document.getElementById('__ai_tr_src_auto');
+    var srcZh   = document.getElementById('__ai_tr_src_zh');
+    var srcEn   = document.getElementById('__ai_tr_src_en');
+    var srcRu   = document.getElementById('__ai_tr_src_ru');
+    var tgtZh   = document.getElementById('__ai_tr_tgt_zh');
+    var tgtEn   = document.getElementById('__ai_tr_tgt_en');
+    var tgtRu   = document.getElementById('__ai_tr_tgt_ru');
+    var srcBtns = [srcAuto, srcZh, srcEn, srcRu];
+    var tgtBtns = [tgtZh, tgtEn, tgtRu];
 
     // — 状态 —
     var on = localStorage.getItem(STORE_KEY) === '1';
-    var lang = localStorage.getItem(LANG_KEY) || 'zh';
+    var sourceLang = localStorage.getItem(SRC_KEY) || 'auto';
+    var targetLang = localStorage.getItem(LANG_KEY) || 'zh';
 
-    // — 颜色更新（绿=开 / 红=关，无 hover） —
+    // — 按钮高亮 —
     function updateColor() {
       if (on) {
-        btn.style.background = '#16a34a'; // green-600
+        btn.style.background = '#16a34a';
         btn.style.color = '#fff';
         btn.style.boxShadow = '0 0 20px rgba(22,163,74,.45)';
       } else {
-        btn.style.background = '#dc2626'; // red-600
+        btn.style.background = '#dc2626';
         btn.style.color = '#fff';
         btn.style.boxShadow = '0 4px 20px rgba(0,0,0,.45)';
       }
-      langBtns.forEach(function (b) {
-        b.style.background = b.getAttribute('id') === '__ai_tr_' + lang ? '#6c7086' : 'transparent';
-        b.style.borderColor = b.getAttribute('id') === '__ai_tr_' + lang ? '#6c7086' : '#45475a';
+      srcBtns.forEach(function (b) {
+        var v = b.getAttribute('id').replace('__ai_tr_src_', '');
+        b.style.background = v === sourceLang ? '#6c7086' : 'transparent';
+        b.style.borderColor = v === sourceLang ? '#6c7086' : '#45475a';
       });
+      tgtBtns.forEach(function (b) {
+        var v = b.getAttribute('id').replace('__ai_tr_tgt_', '');
+        b.style.background = v === targetLang ? '#6c7086' : 'transparent';
+        b.style.borderColor = v === targetLang ? '#6c7086' : '#45475a';
+      });
+      // 源=目标时给目标高亮一个警告色
+      if (sourceLang !== 'auto' && sourceLang === targetLang) {
+        tgtBtns.forEach(function (b) {
+          var v = b.getAttribute('id').replace('__ai_tr_tgt_', '');
+          if (v === targetLang) { b.style.background = '#eab308'; b.style.borderColor = '#eab308'; }
+        });
+      }
+    }
+
+    // — 翻译当前页面（使用当前源/目标设置）—
+    function doTranslate() {
+      startObserving(targetLang);
+      translatePage(sourceLang, targetLang);
     }
 
     // — 开启翻译 —
@@ -334,8 +377,7 @@
       on = true;
       localStorage.setItem(STORE_KEY, '1');
       updateColor();
-      startObserving(lang);
-      setTimeout(function () { translatePage(lang); }, 200);
+      doTranslate();
     }
 
     // — 关闭翻译 —
@@ -347,20 +389,31 @@
       restoreAll();
     }
 
-    // — 切换语言 —
-    function setLang(newLang) {
-      lang = newLang;
-      localStorage.setItem(LANG_KEY, lang);
+    // — 切换源语言 —
+    function setSource(lang) {
+      sourceLang = lang;
+      localStorage.setItem(SRC_KEY, lang);
       updateColor();
       if (on) {
-        // 重译: 先恢复原文再翻译
         restoreAll();
         translateCache.clear();
-        translatePage(lang);
+        doTranslate();
       }
     }
 
-    // — 事件绑定（使用 touchend + click，无 hover） —
+    // — 切换目标语言 —
+    function setTarget(lang) {
+      targetLang = lang;
+      localStorage.setItem(LANG_KEY, lang);
+      updateColor();
+      if (on) {
+        restoreAll();
+        translateCache.clear();
+        doTranslate();
+      }
+    }
+
+    // — 事件绑定 —
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       if (on) { disable(); } else { enable(); }
@@ -381,23 +434,37 @@
     }, { passive: false });
     btn.addEventListener('touchend', function () { clearTimeout(longPress); });
     btn.addEventListener('touchmove', function () { clearTimeout(longPress); });
-    // 桌面右键
     btn.addEventListener('contextmenu', function (e) {
       e.preventDefault();
       popup.style.display = popup.style.display === 'flex' ? 'none' : 'flex';
     });
 
-    // 语言按钮事件
-    langBtns.forEach(function (b) {
+    // 源语言按钮
+    srcBtns.forEach(function (b) {
       b.addEventListener('click', function (e) {
         e.stopPropagation();
-        setLang(b.getAttribute('id').replace('__ai_tr_', ''));
+        setSource(b.getAttribute('id').replace('__ai_tr_src_', ''));
         popup.style.display = 'none';
       });
       b.addEventListener('touchend', function (e) {
         e.stopPropagation();
         e.preventDefault();
-        setLang(b.getAttribute('id').replace('__ai_tr_', ''));
+        setSource(b.getAttribute('id').replace('__ai_tr_src_', ''));
+        popup.style.display = 'none';
+      });
+    });
+
+    // 目标语言按钮
+    tgtBtns.forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setTarget(b.getAttribute('id').replace('__ai_tr_tgt_', ''));
+        popup.style.display = 'none';
+      });
+      b.addEventListener('touchend', function (e) {
+        e.stopPropagation();
+        e.preventDefault();
+        setTarget(b.getAttribute('id').replace('__ai_tr_tgt_', ''));
         popup.style.display = 'none';
       });
     });
@@ -411,8 +478,8 @@
     // — 初始化 —
     updateColor();
     if (on) {
-      startObserving(lang);
-      setTimeout(function () { translatePage(lang); }, 300);
+      startObserving(sourceLang, targetLang);
+      setTimeout(function () { translatePage(sourceLang, targetLang); }, 300);
     }
 
     // — 移动端响应式 —
@@ -427,7 +494,7 @@
     resize();
 
     // 暴露外部 API
-    window.__ai_tr = { enable: enable, disable: disable, setLang: setLang };
+    window.__ai_tr = { enable: enable, disable: disable, setSource: setSource, setTarget: setTarget };
   }
 
   // ═══════════════════════════════════════════════════════

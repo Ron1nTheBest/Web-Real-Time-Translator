@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         AI Page Translator
 // @namespace    ai-translator
-// @version      1.0
-// @description  右下角悬浮按钮，一键翻译页面文字（中/英/俄），自动识别动态内容
+// @version      1.1
+// @description  右下角悬浮按钮，一键翻译页面文字（中英俄互译），自动识别动态内容
 // @author       AI Translator
 // @match        *://*/*
 // @run-at       document_end
@@ -158,10 +158,10 @@
     }
   }
 
-  // ── 批量翻译（去重 + 并发） ───────────────────────────
+  // ── 批量翻译（去重 + 并发）─��─────────────────────────
   var translateTaskId = 0;
 
-  function translatePage(targetLang) {
+  function translatePage(sourceLang, targetLang) {
     var taskId = ++translateTaskId;
     var nodes = collectTextNodes();
     var textToNodes = new Map();
@@ -174,12 +174,13 @@
     var entries = Array.from(textToNodes.entries());
     var active = 0;
     var index = 0;
+    var autoSrc = !sourceLang || sourceLang === 'auto';
 
     function next() {
       if (active >= CONCURRENCY || index >= entries.length) return;
       var entry = entries[index++];
       var text = entry[0], nodeList = entry[1];
-      var src = detectLang(text);
+      var src = autoSrc ? detectLang(text) : sourceLang;
       var tgt = targetLang || defaultTarget(src);
       active++;
 
@@ -203,12 +204,12 @@
   var observer = null;
   var debounceTimer = null;
 
-  function startObserving(targetLang) {
+  function startObserving(srcLang, tgtLang) {
     if (observer) return;
     observer = new MutationObserver(function () {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(function () {
-        translatePage(targetLang);
+        translatePage(srcLang, tgtLang);
       }, DEBOUNCE_MS);
     });
     observer.observe(document.documentElement, {
@@ -225,7 +226,8 @@
 
   // ── UI ────────────────────────────────────────────────
   var STORE_KEY = '__ai_tr_on';
-  var LANG_KEY = '__ai_tr_lang';
+  var LANG_KEY = '__ai_tr_tgt';
+  var SRC_KEY  = '__ai_tr_src';
 
   function createUI() {
     var box = document.createElement('div');
@@ -236,24 +238,39 @@
     box.innerHTML =
       '<div id="__ai_tr_popup" style="display:none;flex-direction:column;gap:6px;' +
       'background:#1e1e2e;color:#cdd6f4;border-radius:10px;padding:10px 12px;' +
-      'box-shadow:0 4px 24px rgba(0,0,0,.45);font:13px -apple-system,BlinkMacSystemFont,sans-serif;min-width:150px;">' +
-      '<span style="font-size:10px;color:#6c7086;letter-spacing:.5px;">翻译为</span>' +
-      '<div style="display:flex;gap:4px;">' +
-      '<button id="__ai_tr_zh" style="padding:5px 12px;border-radius:14px;border:1px solid #45475a;' +
-      'background:transparent;color:#cdd6f4;font-size:12px;cursor:pointer;min-height:32px;min-width:40px;' +
+      'box-shadow:0 4px 24px rgba(0,0,0,.45);font:13px -apple-system,BlinkMacSystemFont,sans-serif;min-width:180px;">' +
+      '<span style="font-size:10px;color:#6c7086;letter-spacing:.5px;">源语言</span>' +
+      '<div style="display:flex;gap:4px;margin-bottom:2px;">' +
+      '<button id="__ai_tr_src_auto" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
+      'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">自动</button>' +
+      '<button id="__ai_tr_src_zh" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
       'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">中文</button>' +
-      '<button id="__ai_tr_en" style="padding:5px 12px;border-radius:14px;border:1px solid #45475a;' +
-      'background:transparent;color:#cdd6f4;font-size:12px;cursor:pointer;min-height:32px;min-width:40px;' +
+      '<button id="__ai_tr_src_en" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
       'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">EN</button>' +
-      '<button id="__ai_tr_ru" style="padding:5px 12px;border-radius:14px;border:1px solid #45475a;' +
-      'background:transparent;color:#cdd6f4;font-size:12px;cursor:pointer;min-height:32px;min-width:40px;' +
+      '<button id="__ai_tr_src_ru" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
+      'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">РУ</button>' +
+      '</div>' +
+      '<span style="font-size:10px;color:#6c7086;letter-spacing:.5px;">→ 目标语言</span>' +
+      '<div style="display:flex;gap:4px;">' +
+      '<button id="__ai_tr_tgt_zh" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
+      'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">中文</button>' +
+      '<button id="__ai_tr_tgt_en" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
+      'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">EN</button>' +
+      '<button id="__ai_tr_tgt_ru" style="padding:4px 8px;border-radius:14px;border:1px solid #45475a;' +
+      'background:transparent;color:#cdd6f4;font-size:11px;cursor:pointer;min-height:30px;min-width:36px;' +
       'touch-action:manipulation;-webkit-tap-highlight-color:transparent;">РУ</button>' +
       '</div></div>' +
       '<button id="__ai_tr_btn" style="width:48px;height:48px;border-radius:50%;border:none;' +
       'cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.45);touch-action:manipulation;' +
       '-webkit-tap-highlight-color:transparent;user-select:none;display:flex;align-items:center;' +
       'justify-content:center;font-size:20px;transition:background .2s,box-shadow .2s;">' +
-      '<svg id="__ai_tr_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
       'style="width:22px;height:22px;pointer-events:none;">' +
       '<path d="M5 8l3-3 3 3M11 5H5"/><path d="M12 22l-3-3-3 3"/><path d="M20 22l-4-4-4 4"/>' +
       '<path d="M22 16l-3-3-3 3"/></svg></button>';
@@ -262,13 +279,19 @@
 
     var btn = document.getElementById('__ai_tr_btn');
     var popup = document.getElementById('__ai_tr_popup');
-    var langZh = document.getElementById('__ai_tr_zh');
-    var langEn = document.getElementById('__ai_tr_en');
-    var langRu = document.getElementById('__ai_tr_ru');
-    var langBtns = [langZh, langEn, langRu];
+    var srcAuto = document.getElementById('__ai_tr_src_auto');
+    var srcZh   = document.getElementById('__ai_tr_src_zh');
+    var srcEn   = document.getElementById('__ai_tr_src_en');
+    var srcRu   = document.getElementById('__ai_tr_src_ru');
+    var tgtZh   = document.getElementById('__ai_tr_tgt_zh');
+    var tgtEn   = document.getElementById('__ai_tr_tgt_en');
+    var tgtRu   = document.getElementById('__ai_tr_tgt_ru');
+    var srcBtns = [srcAuto, srcZh, srcEn, srcRu];
+    var tgtBtns = [tgtZh, tgtEn, tgtRu];
 
     var on = localStorage.getItem(STORE_KEY) === '1';
-    var lang = localStorage.getItem(LANG_KEY) || 'zh';
+    var sourceLang = localStorage.getItem(SRC_KEY) || 'auto';
+    var targetLang = localStorage.getItem(LANG_KEY) || 'zh';
 
     function updateColor() {
       if (on) {
@@ -280,18 +303,34 @@
         btn.style.color = '#fff';
         btn.style.boxShadow = '0 4px 20px rgba(0,0,0,.45)';
       }
-      langBtns.forEach(function (b) {
-        b.style.background = b.getAttribute('id') === '__ai_tr_' + lang ? '#6c7086' : 'transparent';
-        b.style.borderColor = b.getAttribute('id') === '__ai_tr_' + lang ? '#6c7086' : '#45475a';
+      srcBtns.forEach(function (b) {
+        var v = b.getAttribute('id').replace('__ai_tr_src_', '');
+        b.style.background = v === sourceLang ? '#6c7086' : 'transparent';
+        b.style.borderColor = v === sourceLang ? '#6c7086' : '#45475a';
       });
+      tgtBtns.forEach(function (b) {
+        var v = b.getAttribute('id').replace('__ai_tr_tgt_', '');
+        b.style.background = v === targetLang ? '#6c7086' : 'transparent';
+        b.style.borderColor = v === targetLang ? '#6c7086' : '#45475a';
+      });
+      if (sourceLang !== 'auto' && sourceLang === targetLang) {
+        tgtBtns.forEach(function (b) {
+          var v = b.getAttribute('id').replace('__ai_tr_tgt_', '');
+          if (v === targetLang) { b.style.background = '#eab308'; b.style.borderColor = '#eab308'; }
+        });
+      }
+    }
+
+    function doTranslate() {
+      startObserving(sourceLang, targetLang);
+      translatePage(sourceLang, targetLang);
     }
 
     function enable() {
       on = true;
       localStorage.setItem(STORE_KEY, '1');
       updateColor();
-      startObserving(lang);
-      setTimeout(function () { translatePage(lang); }, 200);
+      doTranslate();
     }
 
     function disable() {
@@ -302,18 +341,28 @@
       restoreAll();
     }
 
-    function setLang(newLang) {
-      lang = newLang;
+    function setSource(lang) {
+      sourceLang = lang;
+      localStorage.setItem(SRC_KEY, lang);
+      updateColor();
+      if (on) {
+        restoreAll();
+        translateCache.clear();
+        doTranslate();
+      }
+    }
+
+    function setTarget(lang) {
+      targetLang = lang;
       localStorage.setItem(LANG_KEY, lang);
       updateColor();
       if (on) {
         restoreAll();
         translateCache.clear();
-        translatePage(lang);
+        doTranslate();
       }
     }
 
-    // 单击切换开关
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       if (on) { disable(); } else { enable(); }
@@ -324,7 +373,6 @@
       if (on) { disable(); } else { enable(); }
     });
 
-    // 长按弹出语言选择
     var longPress;
     btn.addEventListener('touchstart', function (e) {
       longPress = setTimeout(function () {
@@ -339,16 +387,30 @@
       popup.style.display = popup.style.display === 'flex' ? 'none' : 'flex';
     });
 
-    langBtns.forEach(function (b) {
+    srcBtns.forEach(function (b) {
       b.addEventListener('click', function (e) {
         e.stopPropagation();
-        setLang(b.getAttribute('id').replace('__ai_tr_', ''));
+        setSource(b.getAttribute('id').replace('__ai_tr_src_', ''));
         popup.style.display = 'none';
       });
       b.addEventListener('touchend', function (e) {
         e.stopPropagation();
         e.preventDefault();
-        setLang(b.getAttribute('id').replace('__ai_tr_', ''));
+        setSource(b.getAttribute('id').replace('__ai_tr_src_', ''));
+        popup.style.display = 'none';
+      });
+    });
+
+    tgtBtns.forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setTarget(b.getAttribute('id').replace('__ai_tr_tgt_', ''));
+        popup.style.display = 'none';
+      });
+      b.addEventListener('touchend', function (e) {
+        e.stopPropagation();
+        e.preventDefault();
+        setTarget(b.getAttribute('id').replace('__ai_tr_tgt_', ''));
         popup.style.display = 'none';
       });
     });
@@ -360,8 +422,8 @@
 
     updateColor();
     if (on) {
-      startObserving(lang);
-      setTimeout(function () { translatePage(lang); }, 300);
+      startObserving(sourceLang, targetLang);
+      setTimeout(function () { translatePage(sourceLang, targetLang); }, 300);
     }
 
     function resize() {
@@ -374,10 +436,9 @@
     window.addEventListener('resize', resize);
     resize();
 
-    window.__ai_tr = { enable: enable, disable: disable, setLang: setLang };
+    window.__ai_tr = { enable: enable, disable: disable, setSource: setSource, setTarget: setTarget };
   }
 
-  // ── 启动 ──────────────────────────────────────────────
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', createUI);
   } else {
