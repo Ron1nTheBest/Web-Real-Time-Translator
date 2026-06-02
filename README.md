@@ -1,58 +1,58 @@
-# AI Translator — 智能翻译助手
+# AI Translator
 
-实时 AI 翻译工具，支持文本翻译、OCR 拍照翻译、页面自动翻译。PWA 可安装，移动端适配。
+Real-time AI translation tool with text translation, OCR photo translation, and page auto-translation. Installable PWA with mobile support.
 
-## 功能
+## Features
 
-- **文本翻译** — 输入文本，流式 SSE 实时输出翻译结果（中 ↔ 英 ↔ 俄）
-- **OCR 拍照翻译** — 拍照或上传图片，Tesseract.js 浏览器端 OCR 识别后自动翻译
-- **页面自动翻译** — 注入脚本，在任意网页右下角显示悬浮按钮，自动翻译页面文字
-- **屏幕截图翻译**（桌面版）— Ctrl+Shift+A 框选屏幕区域，OCR + 翻译在浮动窗口显示
-- **PWA** — 可添加到手机主屏幕，离线缓存支持
-- **iOS 快捷指令** — 选中文字一键翻译，无需打开 App
+- **Text Translation** — Input text, streaming SSE output (Chinese ↔ English ↔ Russian)
+- **OCR Photo Translation** — Take a photo or upload an image; Tesseract.js OCR then auto-translate
+- **Page Auto-Translator** — Inject a floating button on any webpage to translate page content
+- **Screen Area Translate** (Desktop) — `Ctrl+Shift+A` to select a screen region, OCR + translate in a floating window
+- **PWA** — Add to phone home screen with offline cache support
+- **iOS Shortcut** — One-tap translate selected text, no app needed
 
-## 快速开始
+## Quick Start
 
 ```bash
-# 1. 安装依赖
+# 1. Install dependencies
 pip install flask openai python-dotenv
 
-# 2. 配置 API Key
+# 2. Configure API key
 cp .env.example .env
-# 编辑 .env，填入 DeepSeek API Key
+# Edit .env and add your DeepSeek API key (https://platform.deepseek.com)
 
-# 3. 启动
+# 3. Run
 python app.py
-# 打开 http://127.0.0.1:5000
+# Open http://127.0.0.1:5000
 ```
 
-## 项目结构
+## Project Structure
 
 ```
-├── app.py              # Flask 后端（翻译 / OCR / 快捷指令 API）
+├── app.py                  # Flask backend (translation / OCR / shortcut APIs)
 ├── templates/
-│   └── index.html      # PWA 前端页面
+│   └── index.html          # PWA frontend
 ├── static/
-│   ├── page-translator.js      # 页面翻译注入脚本（书签栏用）
-│   ├── ai-translator.user.js   # Userscripts 扩展脚本（iOS Safari 自动注入）
-│   ├── script.js               # PWA 主逻辑
-│   ├── style.css               # 样式
-│   ├── sw.js                   # Service Worker（离线缓存）
-│   └── manifest.json           # PWA 清单
-├── .env.example        # 环境变量模板
-└── requirements.txt    # Python 依赖
+│   ├── page-translator.js  # Page translation injection script (bookmarklet)
+│   ├── ai-translator.user.js   # Userscripts extension script (iOS Safari auto-inject)
+│   ├── script.js           # PWA core logic
+│   ├── style.css           # Styles
+│   ├── sw.js               # Service Worker (offline cache)
+│   └── manifest.json       # PWA manifest
+├── .env.example            # Environment variable template
+└── requirements.txt        # Python dependencies
 ```
 
 ## API
 
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| `/api/translate` | POST | 非流式翻译（返回 JSON） |
-| `/translate` | POST | 流式翻译（SSE） |
-| `/ocr` | POST | 图片 OCR 识别 |
-| `/api/shortcut` | GET | iOS 快捷指令接口 |
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/translate` | POST | Non-streaming translation (JSON) |
+| `/translate` | POST | Streaming translation (SSE) |
+| `/ocr` | POST | Image OCR recognition |
+| `/api/shortcut` | GET | iOS Shortcut endpoint |
 
-### 请求示例
+### Example
 
 ```json
 POST /api/translate
@@ -70,25 +70,25 @@ POST /api/translate
 }
 ```
 
-## 页面翻译器用法
+## Page Translator Usage
 
-### 桌面端（书签栏）
+### Desktop (Bookmarklet)
 
-新建书签，URL 粘贴：
+Create a new bookmark with the URL:
 
 ```
-javascript:(function(){var u='https://你的域名';var d=document;var s=d.createElement('script');s.src=u+'/static/page-translator.js';d.head.appendChild(s);})()
+javascript:(function(){var u='https://your-domain.com';var d=document;var s=d.createElement('script');s.src=u+'/static/page-translator.js';d.head.appendChild(s);})()
 ```
 
-### iOS Safari（自动注入）
+### iOS Safari (Auto-inject)
 
-1. App Store 下载 Userscripts 扩展
-2. 将 `static/ai-translator.user.js` 放入 Userscripts 文件夹
-3. Safari → 设置 → 扩展 → Userscripts → 允许
+1. Install the **Userscripts** extension from the App Store
+2. Copy `static/ai-translator.user.js` into the Userscripts folder
+3. Safari → Settings → Extensions → Userscripts → Enable
 
-## 桌面版（Electron）
+## Desktop App (Electron)
 
-另见 [ai-translator-desktop](../ai-translator-desktop) 项目，支持系统级全局快捷键屏幕翻译。
+See the [ai-translator-desktop](../ai-translator-desktop) project for system-wide global hotkey screen translation.
 
 ## License
 
