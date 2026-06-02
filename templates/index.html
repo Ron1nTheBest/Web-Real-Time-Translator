@@ -25,6 +25,13 @@
                 <h1>AI 翻译</h1>
             </div>
             <div class="topbar-actions">
+                <!-- 页面翻译按钮 -->
+                <button id="pageTrBtn" class="btn btn-icon" title="页面自动翻译 — 书签栏工具">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                    </svg>
+                </button>
                 <!-- 拍照/上传图片 OCR 按钮 -->
                 <button id="ocrBtn" class="btn btn-icon" title="拍照 / 上传图片识别文字">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -33,14 +40,45 @@
                         <path d="M21 15l-5-5L5 21"/>
                     </svg>
                 </button>
-                <!-- 隐藏的文件选择框 -->
-                <input type="file" id="imageInput" accept="image/*" style="display:none" />
+                <!-- 拍照输入（移动端直接打开相机） -->
+                <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" />
+                <!-- 相册输入（从图库选择已有截图） -->
+                <input type="file" id="galleryInput" accept="image/*" style="display:none" />
             </div>
         </header>
 
         <!-- 主内容区 -->
         <main class="main">
             <div class="container">
+                <!-- ===== 拍照翻译模式（移动端默认） ===== -->
+                <section class="camera-section" id="cameraSection">
+                    <div class="camera-hint">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                            <circle cx="12" cy="13" r="4"/>
+                        </svg>
+                        <p>对准文字拍照</p>
+                        <p class="camera-sub">自动识别 · 即时翻译</p>
+                    </div>
+                    <div class="camera-actions">
+                        <button id="cameraBtn" class="btn btn-camera">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                <circle cx="12" cy="13" r="4"/>
+                            </svg>
+                            拍照翻译
+                        </button>
+                        <button id="galleryBtn" class="btn btn-gallery">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <path d="M21 15l-5-5L5 21"/>
+                            </svg>
+                            从相册选择
+                        </button>
+                    </div>
+                </section>
+
                 <!-- 语言选择器 -->
                 <section class="lang-section">
                     <div class="lang-row">
@@ -77,7 +115,7 @@
                     </div>
                     <textarea
                         id="inputText"
-                        placeholder="输入文本，或点击右上角 📷 拍照 / 上传图片识别..."
+                        placeholder="输入文本 · 拍照/上传图片 · 桌面端 Win+Shift+S 截图后 Ctrl+V 粘贴"
                         maxlength="5000"
                         autofocus
                     ></textarea>
@@ -112,6 +150,27 @@
                     </div>
                 </section>
             </div>
+
+            <!-- 页面翻译器入口 -->
+            <section class="page-tr-section" id="pageTrSection" style="display:none;">
+                <div class="page-tr-card">
+                    <h3>页面自动翻译</h3>
+                    <p>在任意网页上启用悬浮翻译按钮，自动识别并翻译页面文字（中 ↔ 英 ↔ 俄）</p>
+                    <div class="page-tr-methods">
+                        <div class="page-tr-method">
+                            <span class="page-tr-label">桌面端</span>
+                            <p>把下方按钮拖到书签栏，在任意网页点击即可</p>
+                            <a class="bookmarklet-btn" id="bookmarkletLink" href="" draggable="true">📖 AI页面翻译</a>
+                            <button class="btn btn-small" id="copyBkmBtn">复制书签代码</button>
+                        </div>
+                        <div class="page-tr-method">
+                            <span class="page-tr-label">手机端</span>
+                            <p>复制代码 → 在目标网页地址栏粘贴并回车</p>
+                            <button class="btn btn-small" id="copyJsBtn">复制注入代码</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -124,5 +183,36 @@
     <!-- Tesseract.js：浏览器端 OCR 识别（无需后端安装任何东西） -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js"></script>
     <script src="/static/script.js"></script>
+    <!-- 页面翻译器入口逻辑 -->
+    <script>
+        (function() {
+            const pageTrBtn = document.getElementById('pageTrBtn');
+            const pageTrSection = document.getElementById('pageTrSection');
+            // Toggle section
+            pageTrBtn.addEventListener('click', () => {
+                pageTrSection.style.display = pageTrSection.style.display === 'none' ? 'block' : 'none';
+            });
+
+            // ★ 根据当前页面地址动态生成 API base — 支持 localhost / serveo
+            const apiBase = window.location.origin;
+            const scriptUrl = apiBase + '/static/page-translator.js';
+            const bkmCode = `javascript:(function(){var s=document.createElement('script');s.src='${scriptUrl}';document.head.appendChild(s);})()`;
+
+            document.getElementById('bookmarkletLink').href = bkmCode;
+
+            document.getElementById('copyBkmBtn').addEventListener('click', () => {
+                navigator.clipboard.writeText(bkmCode).then(() => {
+                    alert('书签代码已复制！\n\n在浏览器中创建新书签，粘贴这段代码作为 URL，即可在任意网页一键启用翻译。');
+                });
+            });
+
+            document.getElementById('copyJsBtn').addEventListener('click', () => {
+                const code = `javascript:(function(){var s=document.createElement('script');s.src='${scriptUrl}';document.head.appendChild(s);})()`;
+                navigator.clipboard.writeText(code).then(() => {
+                    alert('注入代码已复制！\n\n在目标网页的地址栏中粘贴并回车，即可激活翻译悬浮按钮。');
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

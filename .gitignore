@@ -1,4 +1,10 @@
 .env
 __pycache__/
 *.pyc
-.env.example
+*.pyo
+.venv/
+venv/
+node_modules/
+.DS_Store
+*.log
+.vercel

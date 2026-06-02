@@ -18,7 +18,11 @@
     const statusBar    = document.getElementById("statusBar");
     const statusText   = document.getElementById("statusText");
     const ocrBtn       = document.getElementById("ocrBtn");
-    const imageInput   = document.getElementById("imageInput");
+    const cameraInput  = document.getElementById("cameraInput");
+    const galleryInput = document.getElementById("galleryInput");
+    const cameraBtn    = document.getElementById("cameraBtn");
+    const galleryBtn   = document.getElementById("galleryBtn");
+    const cameraSection = document.getElementById("cameraSection");
     const ocrStatus    = document.getElementById("ocrStatus");
     const ocrStatusText = document.getElementById("ocrStatusText");
     const sourceLabel  = document.getElementById("sourceLabel");
@@ -85,23 +89,37 @@
         zh: "chi_sim",
     };
 
-    ocrBtn.addEventListener("click", function () {
-        imageInput.click();
-    });
+    // ── 旧的相机按钮（顶栏，桌面端用） ──
+    if (ocrBtn) {
+        ocrBtn.addEventListener("click", function () {
+            cameraInput.click();
+        });
+    }
 
-    imageInput.addEventListener("change", async function () {
-        const file = this.files[0];
+    // ── 新相机按钮（移动端主界面） ──
+    if (cameraBtn) {
+        cameraBtn.addEventListener("click", function () {
+            cameraInput.click();
+        });
+    }
+
+    if (galleryBtn) {
+        galleryBtn.addEventListener("click", function () {
+            galleryInput.click();
+        });
+    }
+
+    // ── 图片 OCR 处理（共用） ──
+    async function handleImageOCR(file) {
         if (!file) return;
 
         showOCRStatus("正在识别文字...（首次加载语言包约 30 秒）", "");
 
         try {
-            // 用 Tesseract.js 在浏览器本地识别文字
             const ocrLang = ocrLangMap[sourceLang] || "eng";
 
             const { data } = await Tesseract.recognize(file, ocrLang, {
                 logger: (info) => {
-                    // 显示识别进度
                     if (info.status === "recognizing text") {
                         const pct = Math.round((info.progress || 0) * 100);
                         showOCRStatus("正在识别文字... " + pct + "%", "");
@@ -119,8 +137,14 @@
             // 识别成功 → 填入文本框 → 自动翻译
             inputText.value = text;
             inputText.dispatchEvent(new Event("input"));
-            showOCRStatus("识别完成", "");
-            hideOCRStatus(2000);
+            showOCRStatus("识别完成 ✓", "");
+            hideOCRStatus(2500);
+
+            // 滚动到翻译结果
+            const outputSection = document.querySelector(".output-section");
+            if (outputSection) {
+                outputSection.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
 
             // 自动触发翻译
             doTranslate(text);
@@ -128,10 +152,52 @@
             console.error("OCR error:", err);
             showOCRStatus("OCR 识别失败，请重试", "error");
         }
+    }
 
-        // 清空 input，允许重复选同一张图
+    cameraInput.addEventListener("change", function () {
+        handleImageOCR(this.files[0]);
         this.value = "";
     });
+
+    galleryInput.addEventListener("change", function () {
+        handleImageOCR(this.files[0]);
+        this.value = "";
+    });
+
+    // ── 剪贴板粘贴图片（桌面端 Win+Shift+S → Ctrl+V） ──
+    document.addEventListener("paste", function (e) {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            if (item.type.indexOf("image") !== -1) {
+                e.preventDefault();
+                const blob = item.getAsFile();
+                // 滚动到顶部让用户看到翻译
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                handleImageOCR(blob);
+                return;
+            }
+        }
+        // 如果粘贴的是文本，允许正常粘贴到 textarea
+    });
+
+    // ── 移动端：打开页面自动触发相机 ──
+    function isMobile() {
+        return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    }
+
+    function autoOpenCamera() {
+        if (isMobile()) {
+            setTimeout(function () {
+                cameraInput.click();
+            }, 600);
+        }
+    }
+
+    // 页面加载后自动打开相机
+    autoOpenCamera();
 
     function showOCRStatus(msg, type) {
         ocrStatus.style.display = "block";

@@ -209,6 +209,94 @@ html, body {
 }
 
 /* ============================================================
+   拍照翻译区域（移动端主界面）
+   ============================================================ */
+.camera-section {
+    text-align: center;
+    padding: 24px 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.camera-hint {
+    margin-bottom: 20px;
+}
+
+.camera-hint svg {
+    color: var(--accent);
+    margin-bottom: 12px;
+    opacity: 0.8;
+}
+
+.camera-hint p {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.camera-sub {
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    color: var(--text-muted) !important;
+    margin-top: 4px !important;
+}
+
+.camera-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 280px;
+    margin: 0 auto;
+}
+
+.btn-camera {
+    width: 100%;
+    justify-content: center;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    min-height: 52px;
+}
+
+.btn-camera:hover {
+    background: var(--accent-hover);
+    color: #fff;
+}
+
+.btn-camera:active {
+    transform: scale(0.97);
+}
+
+.btn-gallery {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 20px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    min-height: 44px;
+}
+
+.btn-gallery:hover {
+    background: var(--border-focus);
+    color: var(--text-primary);
+}
+
+/* 拍照后隐藏相机区域（桌面端显示） */
+@media (min-width: 768px) {
+    .camera-section {
+        display: none;
+    }
+}
+
+/* ============================================================
    输入区域
    ============================================================ */
 .input-section {
@@ -528,5 +616,89 @@ textarea::placeholder {
     .lang-tab {
         font-size: 10px;
         padding: 6px 3px;
+    }
+}
+
+/* ── 页面翻译器入口 ────────────────────────────────────── */
+.page-tr-section {
+    padding: 0 16px 24px;
+}
+.page-tr-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+}
+.page-tr-card h3 {
+    font-size: 15px;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+}
+.page-tr-card > p {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    line-height: 1.5;
+}
+.page-tr-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.page-tr-method {
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+}
+.page-tr-label {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+}
+.page-tr-method p {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    line-height: 1.4;
+}
+.bookmarklet-btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: grab;
+    transition: all var(--transition);
+    margin-right: 8px;
+    user-select: none;
+}
+.bookmarklet-btn:hover {
+    background: var(--accent-hover);
+    transform: scale(1.03);
+}
+.bookmarklet-btn:active {
+    cursor: grabbing;
+}
+@media (max-width: 480px) {
+    .page-tr-section {
+        padding: 0 10px 20px;
+    }
+    .page-tr-card {
+        padding: 14px;
+    }
+    .page-tr-method {
+        padding: 10px;
+    }
+    .bookmarklet-btn {
+        font-size: 12px;
+        padding: 6px 12px;
     }
 }

@@ -9,6 +9,14 @@ load_dotenv()
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.urandom(24).hex()
 
+# ── CORS 支持（页面翻译器跨域注入需要）─────────────────
+@app.after_request
+def add_cors(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    return response
+
 # ── 语言映射表 ────────────────────────────────────────────
 # 语言代码 → 中文名 + Tesseract OCR 代码
 LANG_INFO = {
